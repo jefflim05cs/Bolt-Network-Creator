@@ -35,6 +35,7 @@ from that file, not from the files inside.
 src/
 ├─ core/
 │  ├─ network/stations.ts   station limit, naming, coordinate validation
+│  ├─ planner/              turns station coordinates into a network plan (see below)
 │  └─ index.ts              public core API
 ├─ app/
 │  ├─ store.ts              minimal observable store (immutable state)
@@ -75,3 +76,66 @@ that changes nothing keeps the old one, so subscribers are not notified.
   position in the list, so removing a station renames the ones after it.
 - Rows carry an internal id that is never shown and never reused in a session.
 - At most 225 stations (`MAX_STATIONS`).
+
+## Network planner
+
+`core/planner/` turns a list of station coordinates into a network plan: where
+every module and piece of track goes, which subnet each station is in, and the
+routing values. It works on an abstract model of the network, not on the
+schematics, and is not shown in the UI yet.
+
+### Model
+
+- Track is straight north–south or east–west pieces between nodes.
+- Each module is a square footprint around its node: station 35, junction 63,
+  corner 13, Subnet Transition 11, and track 9 wide. Footprints must not
+  overlap, and parallel track must keep one track width apart.
+- Each station leaves through one side, on a 49-block spur.
+- The network is a tree on one Y level, with no crossings.
+- Over 15 stations, the stations are split into subnets of at most 15, joined
+  by a mainnet. Each subnet hangs off the mainnet through one Subnet Transition
+  on straight track.
+
+### Steps (`planNetwork`)
+
+1. Check the input: at most 225 stations, no duplicates, none closer than one
+   station footprint (35 blocks).
+2. Build a short tree: choose each station's spur, join the spur ends with a
+   minimum spanning tree, lay each link as an L, and keep the shortest legal
+   tree (`build.ts`).
+3. Repair and shorten (`repair.ts`): remove a stretch of track and reconnect
+   the two halves by the shortest legal path, or send a station's spur out
+   another side. A change is kept only if it leaves fewer rule breaks, or the
+   same number with less track. When no simple path exists, an obstacle-avoiding
+   grid router is used (`router.ts`).
+4. Over 15 stations, two strategies are tried and the better kept:
+   - split the repaired tree into subnets and merge small ones (`subnets.ts`);
+   - split the stations into rectangular groups, plan each group, then join
+     the groups with the mainnet (`grouped.ts`).
+5. Compute addresses and lectern values (`routing.ts`).
+
+The time budget (`timeBudgetMs`, default 8 seconds) is checked between steps,
+so results can vary slightly with machine speed.
+
+### Result (`NetworkPlan`)
+
+- `stations`: position, spur side and address of each input station.
+- `subnets`: stations of each subnet in station-number order, and its transition.
+- `nodes`, `edges`: the track as a graph, with each node's module kind and region.
+- `junctions`: the lectern value of each arm.
+- `issues`: rule breaks that could not be fixed. An empty list means the plan
+  fits every size rule.
+
+`traceBetween` simulates a cart on a plan and is used by the tests to check
+that every station reaches every other.
+
+### Routing values
+
+These follow the Wave Bolt subtraction rules. Two points still need checking
+in game:
+
+- At a junction, a cart is assumed to meet the other arms in clockwise order.
+- One full lap of a subnet, or of the mainnet, must subtract exactly 16. The
+  planner makes up any shortfall on one stop of the lap: a subnet's Subnet
+  Transition, station 1 when there is no mainnet, or subnet 1's transition on
+  the mainnet.
