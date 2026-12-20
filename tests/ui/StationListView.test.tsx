@@ -55,4 +55,29 @@ describe('StationListView', () => {
     expect((add as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('The network is full (225 stations).')).toBeTruthy();
   });
+
+  it('lists what stops a network from being generated', async () => {
+    const { user } = setup();
+    const generate = screen.getByRole('button', { name: 'Generate Network' }) as HTMLButtonElement;
+    expect(generate.disabled).toBe(true);
+    expect(screen.getByText('Add at least 2 stations to generate a network.')).toBeTruthy();
+
+    const add = screen.getByRole('button', { name: 'Add station' });
+    await user.click(add);
+    await user.click(add);
+    expect(screen.getByText('Fix the coordinate errors above.')).toBeTruthy();
+
+    for (const label of ['Station 1 X', 'Station 1 Z', 'Station 2 X', 'Station 2 Z']) await user.type(screen.getByLabelText(label), '0');
+    expect(screen.getByText('Station 1 and Station 2 are at the same position.')).toBeTruthy();
+
+    await user.clear(screen.getByLabelText('Station 2 X'));
+    await user.type(screen.getByLabelText('Station 2 X'), '20');
+    expect(
+      screen.getByText('Station 1 and Station 2 are too close: stations must be at least 35 blocks apart in X or Z.'),
+    ).toBeTruthy();
+
+    await user.type(screen.getByLabelText('Station 2 X'), '0'); // 200
+    expect(generate.disabled).toBe(false);
+    expect(screen.queryByRole('list')).toBeNull();
+  });
 });

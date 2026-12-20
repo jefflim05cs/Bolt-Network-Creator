@@ -4,7 +4,7 @@
  * station is in, and every routing value.
  *
  * Steps:
- *   1. Check the input (count, duplicates, spacing).
+ *   1. Check the input (input.ts): count, duplicates, spacing, room for each station's track.
  *   2. Build a short planar tree of track (build.ts), then repair size-rule
  *      violations and shorten it (repair.ts).
  *   3. Over 15 stations, two strategies are tried and the better kept:
@@ -15,8 +15,9 @@
  *   4. Compute addresses and lectern values (routing.ts).
  */
 import { componentKind, validate, type IssueKind } from './analysis';
-import { MAX_PER_GROUP, MIN_STATION_SPACING, type ComponentKind } from './components';
-import { chebyshev, pointKey, type Direction, type Point } from './geometry';
+import { MAX_PER_GROUP, type ComponentKind } from './components';
+import type { Direction, Point } from './geometry';
+import { checkStationLayout } from './input';
 import { buildInitialTree } from './build';
 import { buildGroupedNetwork } from './grouped';
 import { currentTransitions, splitIntoSubnets } from './subnets';
@@ -75,8 +76,13 @@ export interface PlannedJunction {
 export type PlanIssueKind =
   | IssueKind
   | 'too-many-stations'
+  /** Fewer than two stations. */
+  | 'too-few-stations'
+  /** Stations at the same position (all of them, by index). */
   | 'duplicate-station'
   | 'stations-too-close'
+  /** A station has no side with room for its spur and junction. */
+  | 'station-boxed-in'
   /** The network could not be split into 15 subnets or fewer. */
   | 'subnet-split-failed'
   /** Some routing values are missing or out of range (a bug; the plan must not be built). */
@@ -147,22 +153,25 @@ function betterPlan(a: NetworkPlan, b: NetworkPlan): boolean {
   return a.totalTrackLength < b.totalTrackLength;
 }
 
+/** The station checks (input.ts) as plan issues, plus the station limit. */
 function checkInput(stations: readonly Point[]): PlanIssue[] {
   const issues: PlanIssue[] = [];
   if (stations.length > MAX_NETWORK_STATIONS) issues.push({ kind: 'too-many-stations', stations: [], at: [] });
-  const seen = new Map<string, number>();
-  stations.forEach((s, i) => {
-    const k = pointKey(s);
-    const j = seen.get(k);
-    if (j !== undefined) issues.push({ kind: 'duplicate-station', stations: [j, i], at: [s] });
-    else seen.set(k, i);
-  });
-  for (let i = 0; i < stations.length; i++) {
-    for (let j = i + 1; j < stations.length; j++) {
-      const a = stations[i]!;
-      const b = stations[j]!;
-      const d = chebyshev(a, b);
-      if (d > 0 && d < MIN_STATION_SPACING) issues.push({ kind: 'stations-too-close', stations: [i, j], at: [a, b] });
+  const at = (list: readonly number[]) => list.map((i) => ({ x: stations[i]!.x, z: stations[i]!.z }));
+  for (const p of checkStationLayout(stations)) {
+    switch (p.kind) {
+      case 'too-few-stations':
+        issues.push({ kind: 'too-few-stations', stations: [], at: [] });
+        break;
+      case 'same-position':
+        issues.push({ kind: 'duplicate-station', stations: p.stations, at: at(p.stations.slice(0, 1)) });
+        break;
+      case 'too-close':
+        issues.push({ kind: 'stations-too-close', stations: p.stations, at: at(p.stations) });
+        break;
+      case 'boxed-in':
+        issues.push({ kind: 'station-boxed-in', stations: [p.station], at: at([p.station]) });
+        break;
     }
   }
   return issues;

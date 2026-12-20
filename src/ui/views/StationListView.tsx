@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
-import { selectStationList, type Axis, type CoordinateError, type StationRow } from '../../app';
+import { selectGenerateReadiness, selectStationList, type Axis, type CoordinateError, type StationRow } from '../../app';
 import { useApp, useAppState } from '../AppContext';
-import { coordinateErrorMessage } from '../messages';
+import { coordinateErrorMessage, generateProblemMessage } from '../messages';
 
 /** The station list: one row per station with editable X and Z. */
 export function StationListView() {
   const { commands } = useApp();
   const state = useAppState();
   const view = useMemo(() => selectStationList(state), [state]);
+  const readiness = useMemo(() => selectGenerateReadiness(state), [state]);
 
   return (
     <section>
@@ -49,9 +50,21 @@ export function StationListView() {
       </button>
       {!view.canAdd && <p>The network is full ({view.max} stations).</p>}
 
-      <button type="button" onClick={() => commands.showPage('network')}>
+      <button
+        type="button"
+        onClick={() => commands.showPage('network')}
+        disabled={!readiness.canGenerate}
+        aria-describedby={readiness.canGenerate ? undefined : 'generate-problems'}
+      >
         Generate Network
       </button>
+      {!readiness.canGenerate && (
+        <ul id="generate-problems">
+          {readiness.problems.map((problem, i) => (
+            <li key={i}>{generateProblemMessage(problem)}</li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

@@ -13,6 +13,10 @@ export type { Axis, CoordinateError, CoordinateResult } from './network/stations
 export {
   planNetwork,
   MAX_NETWORK_STATIONS,
+  checkStationLayout,
+  MIN_NETWORK_STATIONS,
+  MIN_STATION_SPACING,
+  TRACK_ROOM,
   traceRoute,
   traceBetween,
   hexitsBetween,
@@ -27,6 +31,7 @@ export type {
   PlannedJunction,
   PlanIssue,
   PlanIssueKind,
+  StationLayoutProblem,
   TraceResult,
   Address,
   Point,

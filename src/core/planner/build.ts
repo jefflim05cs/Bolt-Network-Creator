@@ -10,7 +10,7 @@
  *   4. Merge everything into a planar graph and keep only the shortest
  *      spanning tree of it, minus dead ends.
  */
-import { JUNCTION_HALF, SPUR_LENGTH, STATION_HALF, TRACK_HALF } from './components';
+import { SPUR_LENGTH, STATION_HALF, TRACK_HALF } from './components';
 import {
   CLOCKWISE,
   DIRECTION_VECTORS,
@@ -24,6 +24,7 @@ import {
   type Point,
 } from './geometry';
 import { PlanGraph } from './graph';
+import { spurIsClear } from './input';
 import { connectionPaths, pathLength } from './reconnect';
 import { routeAround } from './router';
 
@@ -74,15 +75,7 @@ export function chooseSpurs(stations: readonly Point[], groups?: readonly (reado
       vz += (o.z - s.z) / d;
     }
     const ranked = [...CLOCKWISE].sort((a, b) => dot(b, vx, vz) - dot(a, vx, vz));
-    const fits = (d: Direction) => {
-      const end = step(s, d, SPUR_LENGTH);
-      const spurBox = segmentBox(step(s, d, STATION_HALF + 1), end, TRACK_HALF);
-      const endBox = squareAround(end, JUNCTION_HALF);
-      return stations.every(
-        (o, j) => j === i || (boxGap(spurBox, squareAround(o, STATION_HALF)) >= 1 && boxGap(endBox, squareAround(o, STATION_HALF)) >= 1),
-      );
-    };
-    return ranked.find(fits) ?? ranked[0]!;
+    return ranked.find((d) => spurIsClear(stations, i, d)) ?? ranked[0]!;
   });
 }
 

@@ -3,6 +3,7 @@
  * rule from core/ and writes the new state.
  */
 import { canAddStation, type Axis } from '../core';
+import { selectGenerateReadiness } from './selectors';
 import type { AppState, Page } from './state';
 import type { Store } from './store';
 
@@ -13,7 +14,10 @@ export interface Commands {
   removeStation(id: number): void;
   /** Stores what the user typed into a coordinate field, valid or not. */
   setStationCoordinate(id: number, axis: Axis, text: string): void;
-  /** Switches to another page. The stations are kept. */
+  /**
+   * Switches to another page. The stations are kept. The network page only
+   * opens when the stations are ready (see selectGenerateReadiness).
+   */
   showPage(page: Page): void;
 }
 
@@ -50,7 +54,11 @@ export function createCommands(store: Store<AppState>): Commands {
     },
 
     showPage(page) {
-      store.setState((state) => (state.page === page ? state : { ...state, page }));
+      store.setState((state) => {
+        if (state.page === page) return state;
+        if (page === 'network' && !selectGenerateReadiness(state).canGenerate) return state;
+        return { ...state, page };
+      });
     },
   };
 }

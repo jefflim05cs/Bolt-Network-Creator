@@ -18,8 +18,13 @@ describe('Generate Network', () => {
       </AppProvider>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Add station' }));
+    const add = screen.getByRole('button', { name: 'Add station' });
+    await user.click(add);
+    await user.click(add);
     await user.type(screen.getByLabelText('Station 1 X'), '100');
+    await user.type(screen.getByLabelText('Station 1 Z'), '0');
+    await user.type(screen.getByLabelText('Station 2 X'), '600');
+    await user.type(screen.getByLabelText('Station 2 Z'), '0');
 
     await user.click(screen.getByRole('button', { name: 'Generate Network' }));
     expect(screen.getByRole('heading', { name: 'Network' })).toBeTruthy();

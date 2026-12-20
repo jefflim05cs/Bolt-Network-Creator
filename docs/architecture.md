@@ -73,12 +73,13 @@ that changes nothing keeps the old one, so subscribers are not notified.
 The app has two pages, and `page` in the state says which one is showing:
 
 - `stations`: the station list, shown first. Its Generate Network button
-  opens the network page.
+  opens the network page. The button is disabled, with the reasons listed
+  under it, until the stations pass the checks below.
 - `network`: the generated network. It is empty for now, apart from a button
   back to the station list.
 
 `commands.showPage(page)` switches between them. The stations are kept when
-the page changes.
+the page changes. It does not open the network page while the checks fail.
 
 ## Stations
 
@@ -89,6 +90,27 @@ the page changes.
   position in the list, so removing a station renames the ones after it.
 - Rows carry an internal id that is never shown and never reused in a session.
 - At most 225 stations (`MAX_STATIONS`).
+
+### Checks before generating
+
+`selectGenerateReadiness(state)` lists what stops a network from being
+generated. Its spacing checks come from `checkStationLayout` in
+`core/planner/input.ts`, which the planner also runs on its input, so the
+page and the planner always agree.
+
+- At least 2 stations (`MIN_NETWORK_STATIONS`).
+- Every coordinate valid. Stations with an invalid coordinate are left out of
+  the checks below.
+- No two stations at the same position.
+- No two stations closer than 35 blocks in both X and Z
+  (`MIN_STATION_SPACING`): their footprints would overlap.
+- Every station has room for its track on at least one side: its 49-block spur
+  and the 63-block junction at its end must stay clear of every other station.
+  Straight ahead, that is 98 blocks from the station's centre to the next
+  station's centre (`TRACK_ROOM`: half a station, the spur, and half a
+  junction). Stations side by side can be closer; only a station blocked on
+  all four sides fails. In tests, packed layouts below this distance, such as a
+  3 × 3 grid, could not be planned without rule breaks.
 
 ## Network planner
 
@@ -111,8 +133,8 @@ schematics, and is not shown in the UI yet.
 
 ### Steps (`planNetwork`)
 
-1. Check the input: at most 225 stations, no duplicates, none closer than one
-   station footprint (35 blocks).
+1. Check the input (`input.ts`): between 2 and 225 stations, and the station
+   checks above. Input that fails is refused with an empty plan.
 2. Build a short tree: choose each station's spur, join the spur ends with a
    minimum spanning tree, lay each link as an L, and keep the shortest legal
    tree (`build.ts`).

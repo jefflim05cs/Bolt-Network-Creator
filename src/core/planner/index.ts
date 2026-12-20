@@ -11,6 +11,9 @@ export type {
   PlanIssue,
   PlanIssueKind,
 } from './plan';
+export { checkStationLayout, MIN_NETWORK_STATIONS, TRACK_ROOM } from './input';
+export type { StationLayoutProblem } from './input';
+export { MIN_STATION_SPACING } from './components';
 export { traceRoute, traceBetween } from './trace';
 export type { TraceResult } from './trace';
 export { hexitsBetween } from './routing';
