@@ -1,0 +1,77 @@
+# Architecture
+
+Bolt Network Creator is a TypeScript web app built with React and Vite.
+
+## Layers
+
+The code in `src/` is split into three layers. Dependencies only point downward.
+
+```
+ui/    React views. Shows state, turns user input into commands.
+ │
+ ▼
+app/   Application state and commands. The only thing ui/ talks to.
+ │
+ ▼
+core/  The program's rules, as pure TypeScript. No React, no DOM, no browser APIs.
+```
+
+| Layer | May import | Must not import |
+|---|---|---|
+| `core/` | other `core/` files | `app/`, `ui/`, React, browser globals |
+| `app/` | `core/` | `ui/`, React |
+| `ui/` | `app/`, React; `core/` for types only | `core/` values |
+
+These rules are enforced by ESLint (`eslint.config.js`): breaking one fails
+`npm run lint`. Keeping `core/` free of browser code also means its tests run
+in plain Node.
+
+Each layer exposes its public API through an `index.ts`. Other layers import
+from that file, not from the files inside.
+
+## Folders
+
+```
+src/
+├─ core/
+│  ├─ network/stations.ts   station limit, naming, coordinate validation
+│  └─ index.ts              public core API
+├─ app/
+│  ├─ store.ts              minimal observable store (immutable state)
+│  ├─ state.ts              AppState shape and initial state
+│  ├─ commands.ts           actions the UI can trigger
+│  ├─ selectors.ts          state shaped for display (rows, errors, limits)
+│  └─ index.ts              createApp() and the public app API
+├─ ui/
+│  ├─ AppContext.tsx        provides the app to views; useApp / useAppState hooks
+│  ├─ App.tsx               root view
+│  ├─ messages.ts           user-facing text for errors
+│  └─ views/
+│     └─ StationListView.tsx
+└─ main.tsx                 entry point: creates the app and mounts the UI
+tests/
+├─ core/                    unit tests, Node
+├─ app/                     command and selector tests, Node
+└─ ui/                      view tests, jsdom
+```
+
+## Data flow
+
+1. A view calls a command, for example `commands.setStationCoordinate(id, 'x', '-128')`.
+2. The command applies the rules from `core/` and replaces the state in the store.
+3. The store notifies subscribers; `useAppState` re-renders the views.
+4. Views read display-ready data through selectors, for example `selectStationList(state)`,
+   which supplies each row's name and any coordinate error.
+
+State is never mutated. Each command builds a new state object, and a command
+that changes nothing keeps the old one, so subscribers are not notified.
+
+## Stations
+
+- Coordinates are stored as the text the user typed, so an invalid entry stays
+  visible with its error. `core/` parses it with `parseCoordinate`.
+- A valid coordinate is a whole number from -30,000,000 to 30,000,000.
+- Names are not stored. `stationName(index)` derives "Station N" from the
+  position in the list, so removing a station renames the ones after it.
+- Rows carry an internal id that is never shown and never reused in a session.
+- At most 225 stations (`MAX_STATIONS`).
