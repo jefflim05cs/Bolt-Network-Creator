@@ -11,13 +11,18 @@ export interface StationEntry {
   readonly zText: string;
 }
 
+/** The page the app is showing. */
+export type Page = 'stations' | 'network';
+
 export interface AppState {
+  readonly page: Page;
   readonly stations: readonly StationEntry[];
   /** Next id to hand out. Ids are never reused within a session. */
   readonly nextStationId: number;
 }
 
 export const initialState: AppState = {
+  page: 'stations',
   stations: [],
   nextStationId: 1,
 };

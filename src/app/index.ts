@@ -22,6 +22,6 @@ export function createApp(initial: AppState = initialState): App {
 
 export { selectStationList } from './selectors';
 export type { StationListView, StationRow } from './selectors';
-export type { AppState, StationEntry } from './state';
+export type { AppState, Page, StationEntry } from './state';
 export type { Commands } from './commands';
 export type { Axis, CoordinateError } from '../core';

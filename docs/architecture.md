@@ -39,16 +39,17 @@ src/
 │  └─ index.ts              public core API
 ├─ app/
 │  ├─ store.ts              minimal observable store (immutable state)
-│  ├─ state.ts              AppState shape and initial state
+│  ├─ state.ts              AppState shape (current page, stations) and initial state
 │  ├─ commands.ts           actions the UI can trigger
 │  ├─ selectors.ts          state shaped for display (rows, errors, limits)
 │  └─ index.ts              createApp() and the public app API
 ├─ ui/
 │  ├─ AppContext.tsx        provides the app to views; useApp / useAppState hooks
-│  ├─ App.tsx               root view
+│  ├─ App.tsx               root view: shows the current page
 │  ├─ messages.ts           user-facing text for errors
 │  └─ views/
-│     └─ StationListView.tsx
+│     ├─ StationListView.tsx  first page: the station list
+│     └─ NetworkView.tsx      the generated network page
 └─ main.tsx                 entry point: creates the app and mounts the UI
 tests/
 ├─ core/                    unit tests, Node
@@ -66,6 +67,18 @@ tests/
 
 State is never mutated. Each command builds a new state object, and a command
 that changes nothing keeps the old one, so subscribers are not notified.
+
+## Pages
+
+The app has two pages, and `page` in the state says which one is showing:
+
+- `stations`: the station list, shown first. Its Generate Network button
+  opens the network page.
+- `network`: the generated network. It is empty for now, apart from a button
+  back to the station list.
+
+`commands.showPage(page)` switches between them. The stations are kept when
+the page changes.
 
 ## Stations
 

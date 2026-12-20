@@ -48,6 +48,10 @@ export function StationListView() {
         Add station
       </button>
       {!view.canAdd && <p>The network is full ({view.max} stations).</p>}
+
+      <button type="button" onClick={() => commands.showPage('network')}>
+        Generate Network
+      </button>
     </section>
   );
 }
