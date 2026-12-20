@@ -13,6 +13,9 @@ export type Direction = 'north' | 'east' | 'south' | 'west';
 /** Directions in clockwise order, seen from above. */
 export const CLOCKWISE: readonly Direction[] = ['north', 'east', 'south', 'west'];
 
+/** Directions in counter-clockwise order, seen from above. */
+export const COUNTER_CLOCKWISE: readonly Direction[] = ['north', 'west', 'south', 'east'];
+
 export const DIRECTION_VECTORS: Readonly<Record<Direction, Point>> = {
   north: { x: 0, z: -1 },
   east: { x: 1, z: 0 },

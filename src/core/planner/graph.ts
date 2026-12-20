@@ -6,7 +6,6 @@
  * This is internal and mutable for speed; the planner hands out plain data.
  */
 import {
-  CLOCKWISE,
   directionOf,
   insideSegment,
   manhattan,
@@ -127,13 +126,6 @@ export class PlanGraph {
   /** Neighbour of `id` in direction d, if there is an edge that way. */
   neighborToward(id: number, d: Direction): number | undefined {
     return this.neighbors(id).find((n) => this.direction(id, n) === d);
-  }
-
-  /** Neighbours ordered clockwise starting from north. */
-  clockwiseNeighbors(id: number): number[] {
-    return [...this.neighbors(id)].sort(
-      (a, b) => CLOCKWISE.indexOf(this.direction(id, a)) - CLOCKWISE.indexOf(this.direction(id, b)),
-    );
   }
 
   /** Splits edge a–b at p (strictly inside it) and returns the new node. */

@@ -1,6 +1,6 @@
 /**
  * Simulates a cart on a planned network, following the Wave Bolt rules:
- * at each junction it meets the other arms in clockwise order, subtracting
+ * at each junction it meets the other arms in counter-clockwise order, subtracting
  * each arm's lectern value and turning in once nothing is left; a Subnet
  * Transition drops the leading hexit.
  *

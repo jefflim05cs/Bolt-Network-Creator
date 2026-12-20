@@ -1,8 +1,9 @@
 /**
  * Wave Bolt routing values for a planned tree (see the Wave Bolt user guide).
  *
- * A cart follows the track as one loop, keeping to the same side, so at each
- * junction it meets the other arms in clockwise order. Every arm has a lectern
+ * Carts keep to the right, so a cart follows the track as one loop and at each
+ * junction meets the other arms in counter-clockwise order: the right turn
+ * first, then straight on, then the left turn. Every arm has a lectern
  * holding the "weight" of everything beyond it: the cart subtracts that value,
  * turning into the arm if nothing is left, otherwise carrying on with the rest.
  *
@@ -14,7 +15,7 @@
  * - a network with no mainnet: station 1 weighs 17 − stations.
  * Numbers are then each leaf's running total of weights along the loop.
  */
-import { CLOCKWISE, type Direction } from './geometry';
+import { COUNTER_CLOCKWISE, type Direction } from './geometry';
 import type { PlanGraph } from './graph';
 
 export interface Address {
@@ -90,9 +91,11 @@ function isLeaf(g: PlanGraph, id: number): boolean {
   return n.station !== null || n.transition;
 }
 
-/** The neighbour after `from` going clockwise round `at`. */
-export function nextClockwise(g: PlanGraph, at: number, from: number): number {
-  const order = g.clockwiseNeighbors(at);
+/** The neighbour after `from` going counter-clockwise round `at`: the arm a cart arriving from `from` meets first. */
+export function nextInTurnOrder(g: PlanGraph, at: number, from: number): number {
+  const order = [...g.neighbors(at)].sort(
+    (a, b) => COUNTER_CLOCKWISE.indexOf(g.direction(at, a)) - COUNTER_CLOCKWISE.indexOf(g.direction(at, b)),
+  );
   const i = order.indexOf(from);
   return order[(i + 1) % order.length]!;
 }
@@ -116,7 +119,7 @@ export function leafTour(g: PlanGraph, start: number, region: number): number[] 
       [prev, cur] = [cur, prev];
       continue;
     }
-    const next = nextClockwise(g, cur, prev);
+    const next = nextInTurnOrder(g, cur, prev);
     prev = cur;
     cur = next;
   }
@@ -143,9 +146,9 @@ function weightBeyond(g: PlanGraph, from: number, w: number, region: number, wei
   return sum;
 }
 
-/** Clockwise arms of a junction after the one the cart arrived from. */
+/** Arms of a junction in the order a cart meets them, after the one it arrived from. */
 export function armsAfter(arms: readonly Direction[], arrivedFrom: Direction): Direction[] {
-  const present = CLOCKWISE.filter((d) => arms.includes(d));
+  const present = COUNTER_CLOCKWISE.filter((d) => arms.includes(d));
   const i = present.indexOf(arrivedFrom);
   return [...present.slice(i + 1), ...present.slice(0, i)];
 }

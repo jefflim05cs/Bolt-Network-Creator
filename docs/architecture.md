@@ -134,7 +134,11 @@ that every station reaches every other.
 These follow the Wave Bolt subtraction rules. Two points still need checking
 in game:
 
-- At a junction, a cart is assumed to meet the other arms in clockwise order.
+- Carts keep to the right, so at a junction a cart meets the other arms in
+  counter-clockwise order: the right turn first, then straight on, then the
+  left turn. This is read from the schematics (a station launches carts on its
+  right-hand lane, and the repeaters run with the carts) and matches the user
+  guide's network diagram.
 - One full lap of a subnet, or of the mainnet, must subtract exactly 16. The
   planner makes up any shortfall on one stop of the lap: a subnet's Subnet
   Transition, station 1 when there is no mainnet, or subnet 1's transition on
