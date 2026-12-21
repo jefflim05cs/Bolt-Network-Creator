@@ -20,6 +20,8 @@ export function createApp(initial: AppState = initialState): App {
   };
 }
 
+export { connectPageToUrl } from './pageUrl';
+export type { PageUrlHost } from './pageUrl';
 export { selectGenerateReadiness, selectStationList } from './selectors';
 export type { GenerateProblem, GenerateReadiness, StationListView, StationRow } from './selectors';
 export type { AppState, Page, StationEntry } from './state';

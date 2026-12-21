@@ -42,6 +42,7 @@ src/
 │  ├─ state.ts              AppState shape (current page, stations) and initial state
 │  ├─ commands.ts           actions the UI can trigger
 │  ├─ selectors.ts          state shaped for display (rows, errors, limits)
+│  ├─ pageUrl.ts            keeps the current page in the URL hash
 │  └─ index.ts              createApp() and the public app API
 ├─ ui/
 │  ├─ AppContext.tsx        provides the app to views; useApp / useAppState hooks
@@ -50,7 +51,7 @@ src/
 │  └─ views/
 │     ├─ StationListView.tsx  first page: the station list
 │     └─ NetworkView.tsx      the generated network page
-└─ main.tsx                 entry point: creates the app and mounts the UI
+└─ main.tsx                 entry point: creates the app, connects the URL, mounts the UI
 tests/
 ├─ core/                    unit tests, Node
 ├─ app/                     command and selector tests, Node
@@ -80,6 +81,28 @@ The app has two pages, and `page` in the state says which one is showing:
 
 `commands.showPage(page)` switches between them. The stations are kept when
 the page changes. It does not open the network page while the checks fail.
+
+The app is one HTML file. Each page still has its own address, so the
+browser's back and forward buttons switch pages:
+
+| Page | Address |
+|---|---|
+| `stations` | the app's address, with no hash |
+| `network` | the app's address followed by `#/network` |
+
+`connectPageToUrl` in `app/pageUrl.ts` keeps the two in step. `page` in the
+state stays the single source of truth: the URL only mirrors it.
+
+- Changing page adds a browser history entry.
+- When the address changes (back, forward, or a typed address), the page it
+  names is requested through `showPage`, so the station checks still apply.
+  If the request is refused, the address is corrected to the page showing.
+- Unknown addresses open the station list.
+- Stations are only kept in memory, so reloading the page or opening
+  `#/network` in a new tab starts again on an empty station list.
+
+Hash addresses need no server support, which suits a static host such as
+GitHub Pages.
 
 ## Stations
 
